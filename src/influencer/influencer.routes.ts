@@ -1,0 +1,374 @@
+import { Router } from "express";
+import * as influencerController from "./influencer.controller.js";
+import * as influencerDashboardController from "./influencer.dashboard.controller.js";
+import * as onboardingController from "./onboarding.controller.js";
+import { requireAuth, requireInfluencer } from "../middleware/auth.js";
+import { uploadSingleMedia } from "../middleware/upload.js";
+
+export const influencerRouter = Router();
+
+// Auth routes (public)
+influencerRouter.post("/auth/register", influencerController.register);
+influencerRouter.post("/auth/login", influencerController.login);
+influencerRouter.post("/auth/verify-email", influencerController.verifyEmail);
+influencerRouter.post(
+  "/auth/resend-verification",
+  influencerController.resendVerification,
+);
+influencerRouter.post(
+  "/auth/forgot-password",
+  influencerController.forgotPassword,
+);
+influencerRouter.post(
+  "/auth/reset-password",
+  influencerController.resetPassword,
+);
+
+// Auth routes (protected)
+influencerRouter.post(
+  "/auth/change-password",
+  requireAuth,
+  requireInfluencer,
+  influencerController.changePassword,
+);
+
+influencerRouter.post(
+  "/auth/deactivate",
+  requireAuth,
+  requireInfluencer,
+  influencerController.deactivateMe,
+);
+
+influencerRouter.get(
+  "/onboarding/status",
+  requireAuth,
+  requireInfluencer,
+  onboardingController.getOnboardingStatus,
+);
+influencerRouter.patch(
+  "/onboarding/save",
+  requireAuth,
+  requireInfluencer,
+  onboardingController.saveOnboarding,
+);
+influencerRouter.post(
+  "/onboarding/complete",
+  requireAuth,
+  requireInfluencer,
+  onboardingController.completeOnboarding,
+);
+
+// Dashboard & profile data (protected)
+influencerRouter.get(
+  "/profile",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getProfile,
+);
+influencerRouter.put(
+  "/me/profile-details",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.updateMyProfileDetails,
+);
+influencerRouter.get(
+  "/me/preferences",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyPreferences,
+);
+influencerRouter.patch(
+  "/me/preferences",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.updateMyPreferences,
+);
+influencerRouter.get(
+  "/me/wallet",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyWalletSummary,
+);
+influencerRouter.get(
+  "/me/notifications",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyNotifications,
+);
+influencerRouter.post(
+  "/me/notifications/read-all",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.postNotificationsReadAll,
+);
+influencerRouter.post(
+  "/me/notifications/:notificationId/read",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.postNotificationRead,
+);
+influencerRouter.get(
+  "/me/outreach",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyOpenOutreach,
+);
+influencerRouter.post(
+  "/me/outreach/:outreachId/accept",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.acceptMyOutreach,
+);
+influencerRouter.post(
+  "/me/outreach/:outreachId/decline",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.declineMyOutreach,
+);
+influencerRouter.get(
+  "/deals/incoming",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getIncomingDeals,
+);
+influencerRouter.get(
+  "/deals/me",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyDeals,
+);
+influencerRouter.get(
+  "/deals/:dealId/rounds",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getDealRounds,
+);
+influencerRouter.get(
+  "/deals/:dealId/messages",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getDealMessages,
+);
+influencerRouter.post(
+  "/deals/:dealId/messages",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.postDealMessage,
+);
+influencerRouter.post(
+  "/deals/:dealId/mark-in-progress",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.markDealInProgress,
+);
+influencerRouter.post(
+  "/deals/:dealId/mark-work-done",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.markWorkDone,
+);
+influencerRouter.post(
+  "/deals/:dealId/complete",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.completeDeal,
+);
+influencerRouter.post(
+  "/deals/:dealId/review-brand",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.postDealReviewBrand,
+);
+influencerRouter.post(
+  "/deals/:dealId/dispute",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.openDispute,
+);
+influencerRouter.get(
+  "/disputes/:disputeId/messages",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getDisputeMessages,
+);
+influencerRouter.post(
+  "/disputes/:disputeId/messages",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.postDisputeMessage,
+);
+influencerRouter.get(
+  "/deals/:dealId",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getDealById,
+);
+influencerRouter.post(
+  "/deals/:dealId/counter",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.counterDeal,
+);
+influencerRouter.post(
+  "/deals/:dealId/accept",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.acceptDeal,
+);
+influencerRouter.post(
+  "/deals/:dealId/reject",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.rejectDeal,
+);
+influencerRouter.post(
+  "/deals/:dealId/withdraw",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.withdrawDeal,
+);
+influencerRouter.post(
+  "/deals/:dealId/upload-attachment",
+  requireAuth,
+  requireInfluencer,
+  uploadSingleMedia,
+  influencerDashboardController.uploadDealAttachment,
+);
+influencerRouter.get(
+  "/me/rates",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyRates,
+);
+influencerRouter.post(
+  "/me/rates",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.addMyRate,
+);
+influencerRouter.get(
+  "/me/rates/:rateId/samples",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyRateSamples,
+);
+influencerRouter.post(
+  "/me/rates/:rateId/samples",
+  requireAuth,
+  requireInfluencer,
+  uploadSingleMedia,
+  influencerDashboardController.addMyRateSample,
+);
+influencerRouter.delete(
+  "/me/rates/:rateId/samples/:sampleId",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.deleteMyRateSample,
+);
+influencerRouter.put(
+  "/me/rates/bulk",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.replaceMyRates,
+);
+influencerRouter.patch(
+  "/me/rates/:rateId",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.updateMyRate,
+);
+influencerRouter.delete(
+  "/me/rates/:rateId",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.deleteMyRate,
+);
+influencerRouter.get(
+  "/me/portfolio",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyPortfolio,
+);
+influencerRouter.post(
+  "/me/portfolio",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.addMyPortfolioItem,
+);
+influencerRouter.put(
+  "/me/portfolio/bulk",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.replaceMyPortfolio,
+);
+influencerRouter.patch(
+  "/me/portfolio/:itemId",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.updateMyPortfolioItem,
+);
+influencerRouter.post(
+  "/me/portfolio/:itemId/attach-media",
+  requireAuth,
+  requireInfluencer,
+  uploadSingleMedia,
+  influencerDashboardController.attachPortfolioMediaFromUpload,
+);
+influencerRouter.delete(
+  "/me/portfolio/:itemId",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.deleteMyPortfolioItem,
+);
+influencerRouter.get(
+  "/me/metrics",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyMetrics,
+);
+influencerRouter.post(
+  "/me/metrics/refresh",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.refreshMyMetrics,
+);
+influencerRouter.post(
+  "/me/upload-avatar",
+  requireAuth,
+  requireInfluencer,
+  uploadSingleMedia,
+  influencerDashboardController.uploadMyAvatar,
+);
+influencerRouter.post(
+  "/me/upload-cover",
+  requireAuth,
+  requireInfluencer,
+  uploadSingleMedia,
+  influencerDashboardController.uploadMyCover,
+);
+influencerRouter.get(
+  "/me/campaign-invites",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.getMyCampaignInvites,
+);
+influencerRouter.post(
+  "/me/campaign-invites/:inviteId/accept",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.acceptCampaignInvite,
+);
+influencerRouter.post(
+  "/me/campaign-invites/:inviteId/decline",
+  requireAuth,
+  requireInfluencer,
+  influencerDashboardController.declineCampaignInvite,
+);
+influencerRouter.get(
+  "/discover",
+  influencerDashboardController.discoverInfluencers,
+);
+influencerRouter.get(
+  "/profile/:username",
+  influencerDashboardController.getProfile,
+);

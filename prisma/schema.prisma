@@ -1,0 +1,765 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Brand {
+  id                 String                  @id @default(cuid())
+  name               String
+  industry           String?
+  website            String?
+  bio                String?
+  avatarUrl          String?
+  verificationStatus BrandVerificationStatus @default(UNVERIFIED)
+  verificationDocs   Json?
+  registrationNumber String?
+  paymentMethods     Json?
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  reviewsGiven       BrandDealReview[]
+  members            BrandMember[]
+  shortlists         BrandShortlist[]
+  campaigns          Campaign[]
+  invites            CampaignInvite[]
+  deals              Deal[]
+  disputes           DealDispute[]
+  outreaches         DirectOutreach[]
+  reviewsAboutMe     InfluencerBrandReview[]
+}
+
+model BrandMember {
+  id                String                      @id @default(cuid())
+  email             String                      @unique
+  passwordHash      String?
+  status            UserStatus                  @default(ACTIVE)
+  role              BrandMemberRole             @default(MEMBER)
+  brandId           String
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+  notificationReads BrandDealNotificationRead[]
+  reviewsWritten    BrandDealReview[]           @relation("ReviewAuthor")
+  brand             Brand                       @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  dealMessages      DealMessage[]               @relation("DealMessageBrandMember")
+  dealParticipants  DealParticipant[]
+  disputeMessages   DisputeMessage[]            @relation("DisputeMessageBrandMember")
+
+  @@index([brandId])
+}
+
+model BrandDealNotificationRead {
+  id            String      @id @default(cuid())
+  dealId        String
+  readAt        DateTime    @default(now())
+  brandMemberId String
+  brandMember   BrandMember @relation(fields: [brandMemberId], references: [id], onDelete: Cascade)
+  deal          Deal        @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@unique([brandMemberId, dealId])
+  @@index([brandMemberId])
+}
+
+model BrandDealReview {
+  id               String      @id @default(cuid())
+  dealId           String      @unique
+  influencerUserId String
+  rating           Int
+  comment          String?
+  createdAt        DateTime    @default(now())
+  brandId          String
+  brandMemberId    String
+  brand            Brand       @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  brandMember      BrandMember @relation("ReviewAuthor", fields: [brandMemberId], references: [id], onDelete: Cascade)
+  deal             Deal        @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  influencerUser   User        @relation(fields: [influencerUserId], references: [id], onDelete: Cascade)
+
+  @@index([brandId])
+  @@index([influencerUserId])
+}
+
+model InfluencerBrandReview {
+  id               String   @id @default(cuid())
+  dealId           String   @unique
+  influencerUserId String
+  rating           Int
+  comment          String?
+  createdAt        DateTime @default(now())
+  brandId          String
+  brand            Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  deal             Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  influencerUser   User     @relation(fields: [influencerUserId], references: [id], onDelete: Cascade)
+
+  @@index([brandId])
+  @@index([influencerUserId])
+}
+
+model BrandShortlist {
+  id               String   @id @default(cuid())
+  influencerUserId String
+  createdAt        DateTime @default(now())
+  brandId          String
+  brand            Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  influencerUser   User     @relation(fields: [influencerUserId], references: [id], onDelete: Cascade)
+
+  @@unique([brandId, influencerUserId])
+  @@index([brandId])
+  @@index([influencerUserId])
+}
+
+model AdminUser {
+  id                 String              @id @default(cuid())
+  email              String              @unique
+  passwordHash       String?
+  status             UserStatus          @default(ACTIVE)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  adminActions       AdminActionLog[]
+  disputesAssigned   DealDispute[]       @relation("DisputeAssignedAdmin")
+  dealMessages       DealMessage[]       @relation("DealMessageAdmin")
+  dealParticipants   DealParticipant[]
+  disputeMessages    DisputeMessage[]    @relation("DisputeMessageAdmin")
+  disputeResolutions DisputeResolution[] @relation("DisputeResolutionAdmin")
+  notifications      AdminNotification[]
+}
+
+model AdminNotification {
+  id         String    @id @default(cuid())
+  adminUserId String
+  type       String
+  title      String
+  message    String
+  href       String?
+  entityType String?
+  entityId   String?
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+  adminUser  AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId, readAt, createdAt])
+}
+
+model User {
+  id                              String                           @id @default(cuid())
+  email                           String                           @unique
+  passwordHash                    String?
+  lastLoginAt                     DateTime?
+  termsAcceptedAt                 DateTime?
+  createdAt                       DateTime                         @default(now())
+  updatedAt                       DateTime                         @updatedAt
+  status                          UserStatus                       @default(ACTIVE)
+  brandDealReviewsReceived        BrandDealReview[]
+  brandShortlists                 BrandShortlist[]
+  campaignInvites                 CampaignInvite[]
+  deals                           Deal[]
+  dealPayouts                     DealPayout[]                     @relation("InfluencerPayouts")
+  disputesRaised                  DealDispute[]                    @relation("DisputeRaisedByInfluencer")
+  dealMessages                    DealMessage[]                    @relation("DealMessageInfluencer")
+  dealParticipants                DealParticipant[]
+  directOutreaches                DirectOutreach[]
+  disputeMessages                 DisputeMessage[]                 @relation("DisputeMessageInfluencer")
+  influencerBrandReviewsWritten   InfluencerBrandReview[]
+  influencerDealNotificationReads InfluencerDealNotificationRead[]
+  influencerMetricSnapshot        InfluencerMetricSnapshot?
+  influencerProfile               InfluencerProfile?
+  influencerRates                 InfluencerRate[]
+  portfolioItems                  PortfolioItem[]
+  socialAccounts                  SocialAccount[]
+
+  @@index([status])
+}
+
+model SignupOtp {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  otpHash      String
+  otpExpiresAt DateTime
+  payload      Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model InfluencerMetricSnapshot {
+  id                          String   @id @default(cuid())
+  userId                      String   @unique
+
+  // ── Cross-platform aggregates ────────────────────────────────────────
+  totalFollowers              Int?
+  totalMediaCount             Int?
+  weightedEngagementRate      Float?   // weighted by follower share across platforms
+  connectedPlatforms          String[]
+
+  // ── Meta / Instagram ─────────────────────────────────────────────────
+  metaFollowers               Int?
+  metaMediaCount              Int?
+  metaAvgLikes                Float?
+  metaAvgComments             Float?
+  metaEngagementRate          Float?   // (avgLikes + avgComments) / followers * 100
+
+  // ── YouTube — channel basics (from Data API) ─────────────────────────
+  ytSubscribers               Int?
+  ytVideoCount                Int?
+  ytTotalViews                String?  // lifetime views (returned as string by Google)
+  ytAvgViews                  Int?     // from last ~12 videos
+  ytAvgLikes                  Int?
+  ytAvgComments               Int?
+  ytEngagementRateByViews     Float?
+  ytEngagementRateBySubscribers Float?
+
+  // ── YouTube Analytics — 28-day rolling window ─────────────────────────
+  ytImpressions               Int?
+  ytImpressionCtr             Float?   // click-through rate %
+  ytEstMinutesWatched         Int?
+  ytAvgViewDuration           Float?   // seconds
+  ytAvgViewPercentage         Float?   // %
+  ytShareCount                Int?
+  ytSubscribersGained         Int?
+  ytSubscribersLost           Int?
+
+  // ── Audience demographics (JSON, YouTube Analytics) ───────────────────
+  ytTopCountries              Json?
+  ytAgeGenderBreakdown        Json?
+
+  // ── Timestamps ────────────────────────────────────────────────────────
+  lastComputedAt              DateTime
+  metaLastSyncAt              DateTime?
+  ytLastSyncAt                DateTime?
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
+
+  user                        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([weightedEngagementRate])
+  @@index([totalFollowers])
+}
+
+model InfluencerProfile {
+  id                         String   @id @default(cuid())
+  userId                     String   @unique
+  displayName                String?
+  username                   String?  @unique
+  bio                        String?
+  avatarUrl                  String?
+  coverUrl                   String?
+  location                   String?
+  country                    String?
+  primaryLanguage            String?
+  additionalLanguages        String[]
+  categories                 String[]
+  niches                     String[]
+  followerBucket             String?
+  avgEngagementRate          Float?
+  isVerified                 Boolean  @default(false)
+  fakeFollowerScore          Int?
+  portfolioCompletionPercent Int      @default(0)
+  profileCompletionPercent   Int      @default(0)
+  isDiscoverable             Boolean  @default(false)
+  onboardingCompleted        Boolean  @default(false)
+  onboardingWizardStep       Int      @default(0)
+  metadata                   Json?
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+  user                       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model InfluencerRate {
+  id                  String                @id @default(cuid())
+  userId              String
+  platforms           SocialPlatform[]
+  serviceType         InfluencerServiceType
+  serviceDescription  String?
+  deliverablesSummary String?
+  basePriceInr        Int
+  deliveryDays        Int?
+  revisionsIncluded   Int?
+  customQuoteAllowed  Boolean               @default(true)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  user                User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  samples             RateCardSample[]
+
+  @@index([userId])
+}
+
+model RateCardSample {
+  id               String            @id @default(cuid())
+  influencerRateId String
+  mediaType        RateCardMediaType
+  mediaUrl         String
+  title            String?
+  description      String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  influencerRate   InfluencerRate    @relation(fields: [influencerRateId], references: [id], onDelete: Cascade)
+
+  @@index([influencerRateId, mediaType])
+}
+
+model PortfolioItem {
+  id              String          @id @default(cuid())
+  userId          String
+  platform        String
+  externalMediaId String?
+  url             String
+  title           String?
+  description     String?
+  thumbnailUrl    String?
+  metricsSnapshot Json?
+  publishedAt     DateTime?
+  source          PortfolioSource @default(MANUAL)
+  isPinned        Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, platform])
+  @@index([userId, source])
+}
+
+model SocialAccount {
+  id                String                @id @default(cuid())
+  userId            String
+  providerAccountId String?
+  accessToken       String?
+  refreshToken      String?
+  tokenExpiresAt    DateTime?
+  scopes            String[]
+  followersCount    Int?
+  mediaCount        Int?
+  connectedAt       DateTime?
+  lastSyncAt        DateTime?
+  metadata          Json?
+  platform          SocialPlatform
+  status            SocialAccountStatus   @default(PENDING)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  metaDetail        MetaAccountDetail?
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  youtubeDetail     YouTubeAccountDetail?
+  dailyMetrics      SocialDailyMetric[]
+
+  @@unique([userId, platform])
+  @@index([userId, status])
+}
+
+model SocialDailyMetric {
+  id               String         @id @default(cuid())
+  socialAccountId  String
+  userId           String
+  platform         SocialPlatform
+  date             String         // YYYY-MM-DD
+  followersCount   Int?
+  followersGained  Int?
+  followersLost    Int?
+  views            Int?
+  reach            Int?
+  impressions      Int?
+  likes            Int?
+  comments         Int?
+  shares           Int?
+  saves            Int?
+  watchMinutes     Int?
+  rawPayload       Json?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  socialAccount    SocialAccount  @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([socialAccountId, date])
+  @@index([userId, platform, date])
+}
+
+model MetaAccountDetail {
+  id                 String        @id @default(cuid())
+  socialAccountId    String        @unique
+  fbUserId           String?
+  pageId             String?
+  pageName           String?
+  pageAccessToken    String?
+  instagramAccountId String?
+  instagramHandle    String?
+  instagramName      String?
+  accountType        String?
+  isBusinessAccount  Boolean       @default(false)
+  isCreatorAccount   Boolean       @default(false)
+  canReadInsights    Boolean       @default(false)
+  latestMedia        Json?
+  metadata           Json?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  socialAccount      SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+}
+
+model YouTubeAccountDetail {
+  id                 String        @id @default(cuid())
+  socialAccountId    String        @unique
+  channelId          String?
+  channelTitle       String?
+  channelCustomUrl   String?
+  channelDescription String?
+  channelBannerUrl   String?
+  channelCountry     String?
+  channelPublishedAt String?
+  subscriberCount    Int?
+  videoCount         Int?
+  totalViewCount     String?
+  topicCategories    String[]
+  latestVideos       Json?
+  metadata           Json?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  socialAccount      SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+}
+
+model Campaign {
+  id           String                @id @default(cuid())
+  title        String
+  description  String
+  objective    String?
+  status       CampaignStatus        @default(DRAFT)
+  budgetMin    Int?
+  budgetMax    Int?
+  currency     String                @default("INR")
+  startDate    DateTime?
+  endDate      DateTime?
+  metadata     Json?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  brandId      String
+  brand        Brand                 @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  invites      CampaignInvite[]
+  targeting    CampaignTargeting?
+  deals        Deal[]
+
+  @@index([brandId, status])
+}
+
+model CampaignTargeting {
+  id                String   @id @default(cuid())
+  campaignId        String   @unique
+  platforms         String[]
+  categories        String[]
+  countries         String[]
+  minFollowers      Int?
+  maxFollowers      Int?
+  minEngagementRate Float?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  campaign          Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+}
+
+model CampaignInvite {
+  id               String               @id @default(cuid())
+  campaignId       String
+  influencerUserId String
+  status           CampaignInviteStatus @default(SENT)
+  message          String?
+  sentAt           DateTime             @default(now())
+  respondedAt      DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  brandId          String
+  brand            Brand                @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  campaign         Campaign             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  influencerUser   User                 @relation(fields: [influencerUserId], references: [id], onDelete: Cascade)
+  deals            Deal[]
+
+  @@unique([campaignId, influencerUserId])
+  @@index([brandId, status])
+  @@index([influencerUserId, status])
+}
+
+model DirectOutreach {
+  id               String               @id @default(cuid())
+  influencerUserId String
+  status           DirectOutreachStatus @default(OPEN)
+  initialMessage   String
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  brandId          String
+  deals            Deal[]
+  brand            Brand                @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  influencerUser   User                 @relation(fields: [influencerUserId], references: [id], onDelete: Cascade)
+
+  @@index([brandId, status])
+  @@index([influencerUserId, status])
+}
+
+model Deal {
+  id                          String                           @id @default(cuid())
+  campaignId                  String?
+  campaignInviteId            String?
+  directOutreachId            String?
+  influencerUserId            String
+  status                      DealStatus                       @default(NEGOTIATING)
+  agreedAmount                Int?
+  currency                    String                           @default("INR")
+  platformFeePercent          Int                              @default(10)
+  agreedTerms                 Json?
+  createdAt                   DateTime                         @default(now())
+  updatedAt                   DateTime                         @updatedAt
+  brandId                     String
+  notificationReads           BrandDealNotificationRead[]
+  brandReview                 BrandDealReview?
+  brand                       Brand                            @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  campaign                    Campaign?                        @relation(fields: [campaignId], references: [id])
+  campaignInvite              CampaignInvite?                  @relation(fields: [campaignInviteId], references: [id])
+  directOutreach              DirectOutreach?                  @relation(fields: [directOutreachId], references: [id])
+  influencerUser              User                             @relation(fields: [influencerUserId], references: [id], onDelete: Cascade)
+  disputes                    DealDispute[]
+  messages                    DealMessage[]
+  participants                DealParticipant[]
+  influencerBrandReview       InfluencerBrandReview?
+  influencerNotificationReads InfluencerDealNotificationRead[]
+  payout                      DealPayout?
+
+  @@index([brandId, status])
+  @@index([influencerUserId, status])
+}
+
+model InfluencerDealNotificationRead {
+  id               String   @id @default(cuid())
+  influencerUserId String
+  dealId           String
+  readAt           DateTime @default(now())
+  deal             Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  influencerUser   User     @relation(fields: [influencerUserId], references: [id], onDelete: Cascade)
+
+  @@unique([influencerUserId, dealId])
+  @@index([influencerUserId])
+}
+
+model DealParticipant {
+  id               String              @id @default(cuid())
+  dealId           String
+  role             DealParticipantRole
+  influencerUserId String?
+  adminUserId      String?
+  joinedAt         DateTime            @default(now())
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  brandMemberId    String?
+  adminUser        AdminUser?          @relation(fields: [adminUserId], references: [id])
+  brandMember      BrandMember?        @relation(fields: [brandMemberId], references: [id])
+  deal             Deal                @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  influencerUser   User?               @relation(fields: [influencerUserId], references: [id])
+
+  @@index([dealId, role])
+}
+
+model DealMessage {
+  id                    String              @id @default(cuid())
+  dealId                String
+  senderRole            DealParticipantRole
+  influencerUserId      String?
+  adminUserId           String?
+  body                  String
+  isSystem              Boolean             @default(false)
+  metadata              Json?
+  attachmentUrl         String?
+  attachmentMimeType    String?
+  attachmentBytes       Int?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  brandMemberId         String?
+  adminUser             AdminUser?          @relation("DealMessageAdmin", fields: [adminUserId], references: [id])
+  brandMember           BrandMember?        @relation("DealMessageBrandMember", fields: [brandMemberId], references: [id])
+  deal                  Deal                @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  influencerUser        User?               @relation("DealMessageInfluencer", fields: [influencerUserId], references: [id])
+
+  @@index([dealId, createdAt])
+}
+
+model DealPayout {
+  id                  String           @id @default(cuid())
+  dealId              String           @unique
+  influencerUserId    String
+  grossAmount         Int
+  platformFeeAmount   Int
+  netInfluencerAmount Int
+  status              DealPayoutStatus @default(PENDING)
+  releasedAt          DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  deal                Deal             @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  influencerUser      User             @relation("InfluencerPayouts", fields: [influencerUserId], references: [id], onDelete: Cascade)
+
+  @@index([dealId, status])
+}
+
+model DealDispute {
+  id                   String              @id @default(cuid())
+  dealId               String
+  raisedByRole         DealParticipantRole
+  raisedByInfluencerId String?
+  assignedAdminId      String?
+  status               DealDisputeStatus   @default(OPEN)
+  reason               String
+  evidence             Json?
+  openedAt             DateTime            @default(now())
+  resolvedAt           DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  brandId              String?
+  assignedAdmin        AdminUser?          @relation("DisputeAssignedAdmin", fields: [assignedAdminId], references: [id])
+  brand                Brand?              @relation(fields: [brandId], references: [id])
+  deal                 Deal                @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  raisedByInfluencer   User?               @relation("DisputeRaisedByInfluencer", fields: [raisedByInfluencerId], references: [id])
+  messages             DisputeMessage[]
+  resolutions          DisputeResolution[]
+
+  @@index([dealId, status])
+}
+
+model DisputeMessage {
+  id               String              @id @default(cuid())
+  disputeId        String
+  senderRole       DealParticipantRole
+  influencerUserId String?
+  adminUserId      String?
+  body             String
+  metadata         Json?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  brandMemberId    String?
+  adminUser        AdminUser?          @relation("DisputeMessageAdmin", fields: [adminUserId], references: [id])
+  brandMember      BrandMember?        @relation("DisputeMessageBrandMember", fields: [brandMemberId], references: [id])
+  dispute          DealDispute         @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  influencerUser   User?               @relation("DisputeMessageInfluencer", fields: [influencerUserId], references: [id])
+
+  @@index([disputeId, createdAt])
+}
+
+model DisputeResolution {
+  id                         String      @id @default(cuid())
+  disputeId                  String
+  adminUserId                String
+  decision                   String
+  settlementAmountBrand      Int?
+  settlementAmountInfluencer Int?
+  platformFeeAmount          Int?
+  notes                      String?
+  createdAt                  DateTime    @default(now())
+  updatedAt                  DateTime    @updatedAt
+  adminUser                  AdminUser   @relation("DisputeResolutionAdmin", fields: [adminUserId], references: [id], onDelete: Cascade)
+  dispute                    DealDispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+}
+
+model AdminActionLog {
+  id          String    @id @default(cuid())
+  adminUserId String
+  entityType  String
+  entityId    String
+  action      String
+  details     Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([entityType, entityId])
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum BrandVerificationStatus {
+  UNVERIFIED
+  PENDING_REVIEW
+  VERIFIED
+  REJECTED
+}
+
+enum BrandMemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum PortfolioSource {
+  MANUAL
+  SYNCED
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  YOUTUBE
+}
+
+enum InfluencerServiceType {
+  SHORT_VIDEO
+  LONG_VIDEO
+  IMAGE_POST
+  STORY_STATUS
+  CAROUSEL
+  LIVE_STREAM
+}
+
+enum SocialAccountStatus {
+  PENDING
+  CONNECTED
+  EXPIRED
+  REVOKED
+  FAILED
+}
+
+enum RateCardMediaType {
+  VIDEO
+  IMAGE
+  DOC
+  LINK
+}
+
+enum CampaignStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+  CLOSED
+}
+
+enum CampaignInviteStatus {
+  SENT
+  VIEWED
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum DirectOutreachStatus {
+  OPEN
+  REPLIED
+  CLOSED
+}
+
+enum DealStatus {
+  NEGOTIATING
+  AGREED
+  IN_PROGRESS
+  WORK_SUBMITTED
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+enum DealParticipantRole {
+  BRAND
+  INFLUENCER
+  ADMIN
+}
+
+enum DealPayoutStatus {
+  PENDING
+  RELEASED
+  FAILED
+}
+
+enum DealDisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  CLOSED
+}
